@@ -1,0 +1,32 @@
+name: Attest external Webactueel Skill mesh candidate 2026-11-20.5
+# This records only the SHA-256 of an externally built ZIP, not build provenance,
+# installation verification, website acceptance, or production release approval.
+on:
+  push:
+    branches:
+      - release-candidate/webactueel-mesh-2026-11-20.5
+    paths:
+      - .github/workflows/attest-mesh-2026-11-20.yml
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+jobs:
+  sign-external-candidate-digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Declare subject and release scope
+        shell: bash
+        run: |
+          echo 'External artifact: webactueel-skill-mesh.zip'
+          echo 'SHA-256: 0dcaf27845315143ddf3d8790fbb0c0eac4b20d87fd8388013c6361843b88bdb'
+          echo 'Local candidate built outside GitHub; this is a digest-only attestation.'
+          echo 'No GitHub build, account installation, product acceptance or release GO claimed.'
+      - name: Sign the external candidate digest via Sigstore
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: webactueel-skill-mesh.zip
+          subject-digest: sha256:0dcaf27845315143ddf3d8790fbb0c0eac4b20d87fd8388013c6361843b88bdb
+          predicate-type: https://webactueel.nl/attestations/external-candidate-digest/v1
+          predicate: '{"schema_version":"1.0","subject_origin":"external_prebuilt_local","artifact_hosted_in_github":false,"github_built":false,"formal_release_approved":false,"validation_scope":"hash_record_only","release_version":"2026-11-20.5-source-sync-and-runtime-validation-candidate","note":"Authenticated record of externally validated ZIP digest only; not GitHub build provenance or a release GO."}'
