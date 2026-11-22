@@ -30,7 +30,7 @@ class TripletValidatorTests(unittest.TestCase):
         self.manifest_path = root / "drive/seo/PROJECT-MANIFEST.json"
         self.manifest_path.write_text(json.dumps({
             "project_id": "project-seo", "owner_skill": "seo", "root_folder_id": "folder123",
-            "source_set_version": "v1", "active_sources": [{"path": "policy.md", "sha256": policy_sha}]
+            "source_set_version": "v1", "active_sources": [{"path": "policy.md", "sha256": policy_sha, "drive_file_id": "policy1"}]
         }), encoding="utf-8")
         self.receipt = {
             "schema_version": "1.0", "projects": [{
@@ -124,6 +124,15 @@ class TripletValidatorTests(unittest.TestCase):
     def test_sha_claim_invalid(self):
         self.receipt["projects"][0]["github"]["files"][0]["sha256"] = "fake"
         self.assertTrue(any(c.startswith("GITHUB_INVALID_SHA256") for c in self.codes()))
+
+    def test_source_id_drift_against_manifest(self):
+        self.receipt["projects"][0]["drive"]["active_sources"][0]["drive_file_id"] = "other"
+        self.assertIn("SOURCE_FILE_ID_DRIFT", self.codes())
+
+    def test_duplicate_source_inventory(self):
+        a = self.receipt["projects"][0]["drive"]["active_sources"]
+        a.append(deepcopy(a[0]))
+        self.assertIn("DUPLICATE_SOURCE_DECLARATION", self.codes())
 
     def test_source_inventory_omission(self):
         self.receipt["projects"][0]["drive"]["active_sources"] = []
