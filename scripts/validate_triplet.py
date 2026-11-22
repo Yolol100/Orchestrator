@@ -198,17 +198,25 @@ def validate_receipt(receipt: Any, root: Path, exclude: set[str] | None = None,
                     if not isinstance(manifest_active, list):
                         block(pid, "MANIFEST_ACTIVE_INVENTORY_MISSING")
                     else:
-                        declared = {
-                            (str(x.get("path")), str(x.get("sha256")))
+                        canonical_sources = {
+                            (str(x.get("path")), str(x.get("sha256")), str(x.get("drive_file_id", "")))
                             for x in manifest_active if isinstance(x, dict)
                         }
-                        observed = {
+                        receipt_sources = {
                             (str(Path(str(x.get("local_path"))).relative_to(Path(drive["manifest_path"]).parent)),
-                             str(x.get("sha256")))
+                             str(x.get("sha256")), str(x.get("drive_file_id", "")))
                             for x in sources if isinstance(x, dict)
                         }
-                        if declared != observed:
+                        if len(canonical_sources) != len(manifest_active) or len(receipt_sources) != len(sources):
+                            block(pid, "DUPLICATE_SOURCE_DECLARATION")
+                        if {(p, h) for p, h, _ in canonical_sources} != {(p, h) for p, h, _ in receipt_sources}:
                             block(pid, "SOURCE_INVENTORY_DRIFT")
+                        # Not every legacy manifest has a Drive source ID. When it does,
+                        # its exact ID is authoritative; the receipt must not substitute one.
+                        canonical_ids = {p: fid for p, _, fid in canonical_sources if fid}
+                        if any(canonical_ids.get(p) and canonical_ids[p] != fid
+                               for p, _, fid in receipt_sources):
+                            block(pid, "SOURCE_FILE_ID_DRIFT")
                 else:
                     for x in sources:
                         if isinstance(x, dict) and (
