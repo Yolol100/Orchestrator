@@ -185,6 +185,31 @@ class OrchestratorTests(unittest.TestCase):
             self.assertIn('unknown_repo:wordpressconnector', proc.stdout + proc.stderr)
             self.assertFalse(output.exists(), 'must fail before emitting token scope')
 
+    def test_google_ads_campaign_adapter_is_not_registered(self):
+        # Ads plans and API mutations have a separate owner and approval path.
+        self.assertNotIn('google-ads', self.adapters)
+        unsupported = self.make_node('seochecker', {'request_id': 'ads-guard-123'})
+        unsupported.update(
+            id='google-ads',
+            repository='Yolol100/google-ads-engine',
+            owner_skill='google-ads-operator',
+            project_id='project-google-ads',
+            workflow='.github/workflows/ads-mutate.yml',
+        )
+        request = self.make_request([unsupported], ['google-ads'])
+        with tempfile.TemporaryDirectory() as raw:
+            path = Path(raw) / 'request.json'
+            output = Path(raw) / 'github-output.txt'
+            path.write_text(json.dumps(request), encoding='utf-8')
+            proc = subprocess.run(
+                ['python3', str(ROOT / 'scripts' / 'validate_request.py'),
+                 str(path), '--github-output', str(output)],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn('unknown_repo:google-ads', proc.stdout + proc.stderr)
+            self.assertFalse(output.exists(), 'unsupported Ads node must not get token scope')
+
     def test_exact_duplicate_is_ignored(self):
         module = load_dispatch_module()
         payload = {'request_id': 'seo-123', 'url': 'https://example.com'}
