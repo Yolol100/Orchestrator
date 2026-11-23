@@ -1,0 +1,32 @@
+name: Attest external Webactueel mesh 2026-11-23.2 digest
+on:
+  push:
+    branches:
+      - 'release-candidate/webactueel-2026-11-23-2-external-digest-attestation'
+    paths:
+      - '.github/workflows/attest-external-mesh-2026-11-23-2.yml'
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+jobs:
+  attest-external-digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Declare exact prebuilt ZIP and non-build scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo 'File: webactueel-skill-mesh.zip'
+          echo 'SHA-256: cb50b63650f8963a63d1ccf964c2179fa2dcaf6af514a1542c358dcce67c0307'
+          echo 'Source fingerprint (operator-reported): 03caf7b3a4cd22ec74ceaca38ded24c3fc2c43e7a02cfaf506cc282a74a77073'
+          echo 'Release was built outside GitHub: this job does not build it or validate its provenance.'
+      - name: Sign and publish exact external ZIP digest (custom predicate, not SLSA provenance)
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2, pinned 40-char action commit
+        with:
+          subject-name: webactueel-skill-mesh.zip
+          subject-digest: sha256:cb50b63650f8963a63d1ccf964c2179fa2dcaf6af514a1542c358dcce67c0307
+          predicate-type: https://webactueel.nl/attestations/external-candidate-digest/v1
+          predicate: >-
+            {"schema_version":"1.1","subject_origin":"external_prebuilt_local","artifact_hosted_in_github":false,"github_built":false,"formal_release_approved":false,"validation_scope":"external_digest_only","release_version":"2026-11-23.2-qa-zip-hardening-candidate","source_tree_fingerprint_operator_reported":"03caf7b3a4cd22ec74ceaca38ded24c3fc2c43e7a02cfaf506cc282a74a77073","source_tree_sha256_operator_reported":"4b9c0ca3dc9f4081f6f919c2f0f580896e88982bffb9503526188dc29e4463e5","spdx_sbom_sha256_operator_reported":"21d1cc7e24ca81ceb78fc3cb0c2d4d7dd90dd09dcdb92fffc300047414dd0fa4","source_metadata_independently_verified_by_signer":false,"note":"Authenticates the submitted exact external ZIP digest only; not a GitHub build, source reproducibility proof, staging acceptance, or production GO."}
