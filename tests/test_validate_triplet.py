@@ -83,6 +83,12 @@ class TripletValidatorTests(unittest.TestCase):
         self.receipt["projects"][0]["drive"]["acl"]["permissions"] = [{"type": "anyone", "role": "writer"}]
         self.assertIn("PUBLIC_WRITE_FORBIDDEN", self.codes())
 
+    def test_malformed_acl_permission_fails_closed(self):
+        for permissions in ([None], [{}], [{"type": "user"}], [{"type": "user", "role": ""}]):
+            with self.subTest(permissions=permissions):
+                self.receipt["projects"][0]["drive"]["acl"]["permissions"] = permissions
+                self.assertIn("ACL_PERMISSION_INVALID", self.codes())
+
     def test_acl_not_verified(self):
         self.receipt["projects"][0]["drive"]["acl"]["verified"] = False
         self.assertIn("ACL_NOT_VERIFIED", self.codes())
