@@ -155,6 +155,9 @@ def validate_receipt(receipt: Any, root: Path, exclude: set[str] | None = None,
             perms = acl.get("permissions")
             if not isinstance(perms, list) or not perms:
                 block(pid, "ACL_PERMISSIONS_MISSING")
+            elif any(not isinstance(p, dict) or not isinstance(p.get("type"), str) or not p["type"].strip()
+                     or not isinstance(p.get("role"), str) or not p["role"].strip() for p in perms):
+                block(pid, "ACL_PERMISSION_INVALID")
             elif any(p.get("type") == "anyone" and p.get("role") in {"writer", "owner", "organizer", "fileOrganizer"}
                      for p in perms if isinstance(p, dict)):
                 block(pid, "PUBLIC_WRITE_FORBIDDEN")
