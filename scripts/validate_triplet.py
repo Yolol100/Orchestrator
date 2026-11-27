@@ -20,7 +20,7 @@ LOCKED_EXCLUSIONS = frozenset(("leads", "vacatures", "google-ads"))
 ALIASES = {
     "leads": ("project-leads", "leads", "leadscanner", "raidleadassist", "project leads"),
     "vacatures": ("vacature", "vacatures", "vacature-search", "vacature-engine", "vacancy", "vacature-register"),
-    "google-ads": ("google-ads", "google_ads", "googleads", "google ads", "google-ads-operator", "project-google-ads"),
+    "google-ads": ("google-ads", "google_ads", "googleads", "google ads", "google-ads-operator", "project-google-ads", "project google ads"),
 }
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
@@ -31,11 +31,21 @@ def domain_of(value: Any) -> str | None:
     if not isinstance(value, str):
         return None
     value = value.strip().lower()
-    tokens = re.split(r"[/\\\s]+", value)
+    tokens = re.split(r"[/\\\s]+", value) + [part.strip() for part in re.split(r"[/\\]+", value)]
     for domain, names in ALIASES.items():
         if value in names or any(token in names for token in tokens):
             return domain
     return None
+
+
+def is_excluded(value: Any, excluded: set[str] | frozenset[str]) -> bool:
+    """Match locked aliases and explicit additional domains, before filesystem access."""
+    if not isinstance(value, str):
+        return False
+    if domain_of(value) in excluded:
+        return True
+    parts = {part.strip().lower() for part in re.split(r"[/\\]+", value)}
+    return any(domain in parts or "project-" + domain in parts for domain in excluded)
 
 
 def safe_file(root: Path, relative: Any) -> Path:
@@ -98,7 +108,7 @@ def parse_instant(value: Any) -> datetime | None:
 def validate_receipt(receipt: Any, root: Path, exclude: set[str] | None = None,
                      *, as_of: datetime | None = None, max_age_days: int = 7) -> dict[str, Any]:
     """Return proof status; do not alter filesystem, secrets, or external state."""
-    excluded = LOCKED_EXCLUSIONS | set(exclude or ())
+    excluded = LOCKED_EXCLUSIONS | {value.strip().lower() for value in (exclude or ()) if value.strip()}
     now = as_of or datetime.now(timezone.utc)
     blockers: list[dict[str, str]] = []
     not_run: list[dict[str, str]] = []
@@ -125,7 +135,7 @@ def validate_receipt(receipt: Any, root: Path, exclude: set[str] | None = None,
             block("_receipt", "INVALID_PROJECT_ID")
             continue
         # This boundary MUST precede any file access, even on a malformed record.
-        if domain_of(pid) in excluded or domain_of(project.get("owner_skill")) in excluded:
+        if is_excluded(pid, excluded) or is_excluded(project.get("owner_skill"), excluded):
             excluded_projects.append(pid)
             continue
         if pid in seen:
@@ -139,6 +149,13 @@ def validate_receipt(receipt: Any, root: Path, exclude: set[str] | None = None,
         github = project.get("github") or {}
         if any(not isinstance(v, dict) for v in (registry, skill, drive, github)):
             block(pid, "MALFORMED_LAYER")
+            continue
+        # The manifest is a prerequisite for all source-inventory checks. A
+        # mixed-scope receipt must stop here, before hashing, parsing, or opening
+        # any files for this project. NOT_RUN cannot satisfy the parity gate.
+        manifest_location = drive.get("manifest_path")
+        if is_excluded(manifest_location, excluded):
+            not_run.append({"project": pid, "code": "EXCLUDED_NO_TOUCH:" + str(manifest_location)})
             continue
         owner = project.get("owner_skill")
         for field in ("project_id", "owner_skill", "root_folder_id", "source_set_version"):
@@ -161,8 +178,14 @@ def validate_receipt(receipt: Any, root: Path, exclude: set[str] | None = None,
             elif any(p.get("type") == "anyone" and p.get("role") in {"writer", "owner", "organizer", "fileOrganizer"}
                      for p in perms if isinstance(p, dict)):
                 block(pid, "PUBLIC_WRITE_FORBIDDEN")
+        readback = project.get("readback")
+        if readback is None:
+            readback = {}
+        elif not isinstance(readback, dict):
+            block(pid, "MALFORMED_READBACK")
+            readback = {}
         for label in ("drive", "github"):
-            observed = parse_instant((project.get("readback") or {}).get(label + "_at"))
+            observed = parse_instant(readback.get(label + "_at"))
             if observed is None:
                 block(pid, "MISSING_LIVE_RECEIPT:" + label)
             elif observed > now or (now - observed).total_seconds() > max_age_days * 86400:
@@ -173,7 +196,7 @@ def validate_receipt(receipt: Any, root: Path, exclude: set[str] | None = None,
             ("drive", drive, "manifest_path", "manifest_sha256"),
         ):
             loc = data.get(path_key)
-            if domain_of(loc) in excluded:
+            if is_excluded(loc, excluded):
                 not_run.append({"project": pid, "code": "EXCLUDED_NO_TOUCH:" + str(loc)})
                 continue
             issue = verified_file(root, loc, data.get(sha_key))
@@ -197,6 +220,8 @@ def validate_receipt(receipt: Any, root: Path, exclude: set[str] | None = None,
                 manifest_text = raw_path.read_text(encoding="utf-8-sig")
                 if raw_path.name.endswith(".json"):
                     manifest_json = json.loads(manifest_text)
+                    if not isinstance(manifest_json, dict):
+                        raise ValueError("INVALID_MANIFEST")
                     manifest_active = manifest_json.get("active_sources")
                     if not isinstance(manifest_active, list):
                         block(pid, "MANIFEST_ACTIVE_INVENTORY_MISSING")
@@ -234,7 +259,7 @@ def validate_receipt(receipt: Any, root: Path, exclude: set[str] | None = None,
                     block(pid, "INVALID_SOURCE")
                     continue
                 loc = s.get("local_path")
-                if domain_of(loc) in excluded:
+                if is_excluded(loc, excluded):
                     not_run.append({"project": pid, "code": "EXCLUDED_NO_TOUCH:" + str(loc)})
                     continue
                 if not s.get("drive_file_id"):
@@ -245,7 +270,7 @@ def validate_receipt(receipt: Any, root: Path, exclude: set[str] | None = None,
         repo = github.get("repository")
         if not isinstance(repo, str) or not repo.startswith("Yolol100/"):
             block(pid, "GITHUB_REPO_MISSING")
-        if domain_of(repo) in excluded:
+        if is_excluded(repo, excluded):
             not_run.append({"project": pid, "code": "EXCLUDED_NO_TOUCH:" + str(repo)})
         else:
             if not HEX40.fullmatch(str(github.get("commit_sha", ""))):
@@ -259,7 +284,7 @@ def validate_receipt(receipt: Any, root: Path, exclude: set[str] | None = None,
                         block(pid, "INVALID_REPO_FILE_RECORD")
                         continue
                     loc = item.get("local_path")
-                    if domain_of(loc) in excluded:
+                    if is_excluded(loc, excluded):
                         not_run.append({"project": pid, "code": "EXCLUDED_NO_TOUCH:" + str(loc)})
                         continue
                     issue = verified_file(root, loc, item.get("sha256"))

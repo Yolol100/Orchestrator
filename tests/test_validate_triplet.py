@@ -4,6 +4,7 @@ import sys
 import tempfile
 import unittest
 from copy import deepcopy
+from unittest.mock import patch
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -93,6 +94,21 @@ class TripletValidatorTests(unittest.TestCase):
         self.receipt["projects"][0]["drive"]["acl"]["verified"] = False
         self.assertIn("ACL_NOT_VERIFIED", self.codes())
 
+    def test_non_object_json_manifest_fails_closed(self):
+        drive = self.receipt["projects"][0]["drive"]
+        for value in ([], None, "invalid", 17, True):
+            with self.subTest(value=value):
+                self.manifest_path.write_text(json.dumps(value), encoding="utf-8")
+                drive["manifest_sha256"] = sha(self.manifest_path)
+                self.assertIn("MANIFEST_UNREADABLE:ValueError", self.codes())
+
+    def test_non_object_readback_fails_closed(self):
+        project = self.receipt["projects"][0]
+        for value in (["invalid"], "invalid", 17, True, []):
+            with self.subTest(value=value):
+                project["readback"] = value
+                self.assertIn("MALFORMED_READBACK", self.codes())
+
     def test_missing_receipt(self):
         del self.receipt["projects"][0]["readback"]["github_at"]
         self.assertIn("MISSING_LIVE_RECEIPT:github", self.codes())
@@ -114,6 +130,42 @@ class TripletValidatorTests(unittest.TestCase):
         self.assertEqual(result["status"], "PASS")
         self.assertEqual(len(result["excluded"]), 3)
         self.assertEqual(result["checked"], ["project-seo"])
+
+    def test_excluded_manifest_never_accessed(self):
+        drive = self.receipt["projects"][0]["drive"]
+        for loc in ("drive/leads/PROJECT-MANIFEST.json",
+                    "drive/vacatures/PROJECT-MANIFEST.json",
+                    "drive/google-ads/PROJECT-MANIFEST.json",
+                    "drive/Project Google Ads/PROJECT-MANIFEST.json",
+                    "drive/design/PROJECT-MANIFEST.json"):
+            with self.subTest(loc=loc):
+                forbidden = self.root / loc
+                forbidden.parent.mkdir(parents=True, exist_ok=True)
+                forbidden.write_text("synthetic excluded data", encoding="utf-8")
+                drive["manifest_path"] = loc
+                drive["manifest_sha256"] = sha(forbidden)
+                for exists in (True, False):
+                    with self.subTest(exists=exists):
+                        if not exists:
+                            forbidden.unlink()
+                        import validate_triplet as validator
+                        with patch.object(validator, "safe_file", wraps=validator.safe_file) as access:
+                            result = self.check(exclude={"design"})
+                        self.assertNotIn(loc, [call.args[1] for call in access.call_args_list])
+                        self.assertEqual(result["status"], "NOT_RUN")
+                        self.assertIn("EXCLUDED_NO_TOUCH:" + loc,
+                                      [x["code"] for x in result["not_run"]])
+
+    def test_valid_manifest_after_excluded_manifest(self):
+        excluded = deepcopy(self.receipt["projects"][0])
+        excluded["project_id"] = "project-design"
+        excluded["owner_skill"] = "design"
+        excluded["drive"]["manifest_path"] = "drive/leads/PROJECT-MANIFEST.json"
+        self.receipt["projects"].insert(0, excluded)
+        result = self.check()
+        self.assertEqual(result["status"], "NOT_RUN")
+        self.assertIn("project-seo", result["checked"])
+        self.assertFalse(result["blockers"])
 
     def test_only_excluded_is_not_pass(self):
         self.receipt["projects"] = [{"project_id": "project-leads"}]
