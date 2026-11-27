@@ -94,6 +94,21 @@ class TripletValidatorTests(unittest.TestCase):
         self.receipt["projects"][0]["drive"]["acl"]["verified"] = False
         self.assertIn("ACL_NOT_VERIFIED", self.codes())
 
+    def test_non_object_json_manifest_fails_closed(self):
+        drive = self.receipt["projects"][0]["drive"]
+        for value in ([], None, "invalid", 17, True):
+            with self.subTest(value=value):
+                self.manifest_path.write_text(json.dumps(value), encoding="utf-8")
+                drive["manifest_sha256"] = sha(self.manifest_path)
+                self.assertIn("MANIFEST_UNREADABLE:ValueError", self.codes())
+
+    def test_non_object_readback_fails_closed(self):
+        project = self.receipt["projects"][0]
+        for value in (["invalid"], "invalid", 17, True, []):
+            with self.subTest(value=value):
+                project["readback"] = value
+                self.assertIn("MALFORMED_READBACK", self.codes())
+
     def test_missing_receipt(self):
         del self.receipt["projects"][0]["readback"]["github_at"]
         self.assertIn("MISSING_LIVE_RECEIPT:github", self.codes())

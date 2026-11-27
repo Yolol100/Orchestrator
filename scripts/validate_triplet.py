@@ -178,8 +178,14 @@ def validate_receipt(receipt: Any, root: Path, exclude: set[str] | None = None,
             elif any(p.get("type") == "anyone" and p.get("role") in {"writer", "owner", "organizer", "fileOrganizer"}
                      for p in perms if isinstance(p, dict)):
                 block(pid, "PUBLIC_WRITE_FORBIDDEN")
+        readback = project.get("readback")
+        if readback is None:
+            readback = {}
+        elif not isinstance(readback, dict):
+            block(pid, "MALFORMED_READBACK")
+            readback = {}
         for label in ("drive", "github"):
-            observed = parse_instant((project.get("readback") or {}).get(label + "_at"))
+            observed = parse_instant(readback.get(label + "_at"))
             if observed is None:
                 block(pid, "MISSING_LIVE_RECEIPT:" + label)
             elif observed > now or (now - observed).total_seconds() > max_age_days * 86400:
@@ -214,6 +220,8 @@ def validate_receipt(receipt: Any, root: Path, exclude: set[str] | None = None,
                 manifest_text = raw_path.read_text(encoding="utf-8-sig")
                 if raw_path.name.endswith(".json"):
                     manifest_json = json.loads(manifest_text)
+                    if not isinstance(manifest_json, dict):
+                        raise ValueError("INVALID_MANIFEST")
                     manifest_active = manifest_json.get("active_sources")
                     if not isinstance(manifest_active, list):
                         block(pid, "MANIFEST_ACTIVE_INVENTORY_MISSING")
