@@ -48,7 +48,7 @@
       "status": "active",
       "dispatcher_registration": true,
       "call_when": "Elementor needs source validation, import/roundtrip, controlled render, responsive browser evidence or native V3/V4 Kit-contract validation.",
-      "do_not_call_when": "The task is live WordPress mutation, generic WordPress plugin auditing, visual strategy or independent release acceptance."
+      "do_not_call_when": "The task is live WordPress mutation, generic WordPress plugin auditing, visual strategy or release acceptance based on target-bound evidence."
     },
     {
       "id": "programmeren",
@@ -72,7 +72,7 @@
       "status": "active",
       "dispatcher_registration": false,
       "call_when": "WordPress Quality Architect needs the canonical authenticated live WordPress read/write/rollback bridge; Elementor may consume it for target-locked live WordPress/Elementor inventory, import, readback or rollback after the required preflight.",
-      "do_not_call_when": "The task is source-only audit, SEO crawling, design evidence, independent QA browser testing or any write without health/auth/capability/site/dry-run/approval gates."
+      "do_not_call_when": "The task is source-only audit, SEO crawling, design evidence, QA browser evidence collection or any write without health/auth/capability/site/dry-run/approval gates."
     },
     {
       "id": "transcriberen",
