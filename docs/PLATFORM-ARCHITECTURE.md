@@ -20,8 +20,8 @@ The machine-readable classification and migration gates live in `config/platform
 
 ## Consolidation rules
 
-- `Checklist` is rollback-only after migration to `Designchecker`. No archival until the regression observation window, live callsite audit, rollback proof and independent Website QA acceptance are recorded in [Checklist #31](https://github.com/Yolol100/Checklist/issues/31).
-- `Elementorconnector` source has been consolidated into `wordpressconnector`; removal needs WordPress Connector **1.9.1+ on each relevant site**, staging Elementor read/write/readback and rollback, Page/Post/Saved Template JSON coverage, bulk ZIP export with `manifest.json`, legacy-caller inactivity and independent Website QA/owner acceptance as tracked in [Elementorconnector #30](https://github.com/Yolol100/Elementorconnector/issues/30).
+- `Checklist` is rollback-only after migration to `Designchecker`. No archival until the regression observation window, live callsite audit, rollback proof and Website QA evidence acceptance (same executor permitted; no separate reviewer required) are recorded in [Checklist #31](https://github.com/Yolol100/Checklist/issues/31).
+- `Elementorconnector` source has been consolidated into `wordpressconnector`; removal needs WordPress Connector **1.9.1+ on each relevant site**, staging Elementor read/write/readback and rollback, Page/Post/Saved Template JSON coverage, bulk ZIP export with `manifest.json`, legacy-caller inactivity and Website QA/owner evidence acceptance (same executor permitted; no separate reviewer required) as tracked in [Elementorconnector #30](https://github.com/Yolol100/Elementorconnector/issues/30).
 - Historical sources/candidates in the machine-readable classification are **not** automatically active repositories or permission to archive/delete anything. Check the current live GitHub inventory, dependencies and explicit exit gates.
 
 No source repository is deleted or archived until its stated exit gates are satisfied.

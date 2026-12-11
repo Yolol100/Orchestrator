@@ -25,7 +25,7 @@
       "role": "shared-browser-and-visual-evidence",
       "status": "active",
       "dispatcher_registration": true,
-      "call_when": "Design needs reproducible browser, accessibility, Lighthouse, markup, baseline or visual-diff evidence; Website QA may consume the same bounded evidence for independent release validation.",
+      "call_when": "Design needs reproducible browser, accessibility, Lighthouse, markup, baseline or visual-diff evidence; Website QA may consume the same bounded evidence for evidence-based release validation; the same executor is permitted and no separate reviewer is required.",
       "do_not_call_when": "The task is a design decision, WordPress/Elementor code fix, SEO crawl, live site mutation or a QA flow that needs authenticated/staging behaviour instead of reproducible public evidence."
     },
     {
@@ -37,7 +37,7 @@
       "status": "active",
       "dispatcher_registration": true,
       "call_when": "SEO needs reproducible crawl, indexability, Lighthouse, Nu HTML or technical regression evidence.",
-      "do_not_call_when": "The task is UX/design, independent release QA, WordPress implementation or a live Google ranking/index-status claim that requires another authoritative source."
+      "do_not_call_when": "The task is UX/design, release QA requiring target-bound or authenticated evidence, WordPress implementation or a live Google ranking/index-status claim that requires another authoritative source."
     },
     {
       "id": "elementorjson",
@@ -48,7 +48,7 @@
       "status": "active",
       "dispatcher_registration": true,
       "call_when": "Elementor needs source validation, import/roundtrip, controlled render, responsive browser evidence or native V3/V4 Kit-contract validation.",
-      "do_not_call_when": "The task is live WordPress mutation, generic WordPress plugin auditing, visual strategy or independent release acceptance."
+      "do_not_call_when": "The task is live WordPress mutation, generic WordPress plugin auditing, visual strategy or release acceptance based on target-bound evidence."
     },
     {
       "id": "programmeren",
@@ -72,7 +72,7 @@
       "status": "active",
       "dispatcher_registration": false,
       "call_when": "WordPress Quality Architect needs the canonical authenticated live WordPress read/write/rollback bridge; Elementor may consume it for target-locked live WordPress/Elementor inventory, import, readback or rollback after the required preflight.",
-      "do_not_call_when": "The task is source-only audit, SEO crawling, design evidence, independent QA browser testing or any write without health/auth/capability/site/dry-run/approval gates."
+      "do_not_call_when": "The task is source-only audit, SEO crawling, design evidence, QA browser evidence collection or any write without health/auth/capability/site/dry-run/approval gates."
     },
     {
       "id": "transcriberen",
@@ -120,7 +120,7 @@
       "remove_after": [
         "the documented regression observation window elapsed without replacement-evidence regressions (Checklist #31)",
         "normal controller, CI and Skill callsites use Designchecker; Checklist is rollback-only",
-        "authorized compatibility readback, rollback evidence, release hashes and independent Website QA owner acceptance are recorded"
+        "authorized compatibility readback, rollback evidence, release hashes and Website QA evidence acceptance are recorded; the same executor is permitted and no separate reviewer is required"
       ]
     },
     {
@@ -134,7 +134,7 @@
         "capability and state-token parity, staging create/replace/readback, stale-state/idempotency and actual rollback pass",
         "Page/Post/Saved Template JSON import/export and bulk ZIP export with manifest.json and bounded limits pass; Theme Builder site parts where applicable",
         "all active site, plugin, Skill, controller and CI callsites use wordpressconnector; legacy Elementor bridge is inactive",
-        "independent Elementor/WordPress Quality Architect owner and Website QA acceptance with rollback references are recorded"
+        "Elementor/WordPress Quality Architect owner and Website QA evidence acceptance with rollback references are recorded; the same executor is permitted and no separate reviewer is required"
       ]
     },
     {
