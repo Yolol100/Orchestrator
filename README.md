@@ -57,7 +57,7 @@ Preferred route from the ChatGPT/GitHub connector:
 
 ## When this dispatcher is not needed
 
-Choose the lightest native route that can provide the required evidence/execution class. An exact connected app or exposed site tool/WebMCP should be preferred over generic browser automation; a native Work/Codex browser should be preferred over a repository adapter when persistent repository evidence is not needed. Repository count by itself is not a reason to activate this dispatcher.
+Choose the simplest authorized route that can provide the required evidence/execution class. The current `webactueel-workflow` controller selects direct authorized specialist connectors first and its approved NovaCloud Commander and Playwright routes for supplementary execution. Orchestrator is a GitHub transport layer, not an alternative controller or a fallback around a missing capability. Other native execution environments are used only when actually available, authorized and selected by the controller. Repository count by itself is not a reason to activate this dispatcher.
 
 Use this Orchestrator when remote GitHub runs, wait/resume behaviour, dependency waves, persistent transport state, rollback/approval across multiple runs or stricter reproducible evidence are actually required. A scheduled webhook can wake an existing workflow, but it does not replace the dispatcher request, owner decision or acceptance receipt.
 
@@ -67,7 +67,7 @@ Use this Orchestrator when remote GitHub runs, wait/resume behaviour, dependency
 - A dependency is satisfied only when the request contains a controller-issued `dependency_receipt`.
 - `elementorjson` uses only its registered correlated request-file route through `requests/runtime.json`; this is not a free generic dispatch route and acceptance requires exact request/result correlation.
 - `wordpressconnector` is the canonical live WordPress bridge. Its guarded `wordpress-request.yml → GitHub OIDC → wordpress-zero-config-execute.yml` transport exists as a direct repository route and is intentionally not registered as an Orchestrator adapter. A `wordpressconnector` node submitted to this Orchestrator therefore fails before token creation. The controller must prefer the exact WP Agent/direct REST route when available, classify any failure before falling back, and still verify site health, installed version, capabilities, applicable write/update gates and result readback.
-- `transcriberen` channel-corpus requests use its own append-only `runtime-requests` queue; direct video, Short and playlist inputs are outside the current network-runtime contract, and the dispatcher does not create a new runtime branch for it.
+- `transcriberen` is not an Orchestrator adapter. Only its separately authorized offline/private-Drive corpus operations may use the exact current repository contract and its own queue where applicable. Public YouTube acquisition remains blocked until an authorized provider and runtime are verified; direct video, Short and playlist inputs are outside the current network-runtime contract.
 - Customer/project truth does not belong on `main`. Temporary runtime branches are removed only after readback and acceptance.
 - A green GitHub Action proves transport execution, not domain correctness.
 
